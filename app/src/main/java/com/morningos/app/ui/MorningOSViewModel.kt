@@ -1250,10 +1250,23 @@ class MorningOSViewModel(application: Application) : AndroidViewModel(applicatio
 
     // --- SETTINGS ---
     fun updateUserName(name: String) = viewModelScope.launch { prefsRepo.updateUserName(name) }
-    fun updateThemeMode(mode: ThemeMode) = viewModelScope.launch { prefsRepo.updateThemeMode(mode) }
-    fun updateAppStyle(style: com.morningos.app.ui.theme.AppStyle) = viewModelScope.launch { prefsRepo.updateAppStyle(style) }
+    fun updateThemeMode(mode: ThemeMode) = viewModelScope.launch {
+        prefsRepo.updateThemeMode(mode)
+        com.morningos.app.widgets.LivinWidgetUpdater.updateAll(getApplication())
+    }
+    fun updateAppStyle(style: com.morningos.app.ui.theme.AppStyle) = viewModelScope.launch {
+        prefsRepo.updateAppStyle(style)
+        com.morningos.app.widgets.LivinWidgetUpdater.updateAll(getApplication())
+    }
+    fun updateWidgetTheme(theme: com.morningos.app.data.prefs.WidgetTheme) = viewModelScope.launch {
+        prefsRepo.updateWidgetTheme(theme)
+        com.morningos.app.widgets.LivinWidgetUpdater.updateAll(getApplication())
+    }
     fun updateDividerStyle(style: com.morningos.app.ui.theme.DividerStyle) = viewModelScope.launch { prefsRepo.updateDividerStyle(style) }
-    fun updateAccentColor(option: AccentColorOption) = viewModelScope.launch { prefsRepo.updateAccentColor(option) }
+    fun updateAccentColor(option: AccentColorOption) = viewModelScope.launch {
+        prefsRepo.updateAccentColor(option)
+        com.morningos.app.widgets.LivinWidgetUpdater.updateAll(getApplication())
+    }
     fun updateAppIconStyle(style: AppIconStyle) = viewModelScope.launch { prefsRepo.updateAppIconStyle(style) }
     fun updateHapticsEnabled(enabled: Boolean) = viewModelScope.launch {
         com.morningos.app.ui.components.MorningHaptics.enabled = enabled

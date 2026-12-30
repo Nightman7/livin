@@ -12,4 +12,14 @@
     <string name="accessibility_guard_label">Livin App &amp; Reels Guard</string>
     <string name="accessibility_guard_desc">Strictly opt-in on-device guard that detects when a monitored social app hits your daily limit or when Instagram Reels is opened (when Reels-only mode is turned on). Never reads messages, passwords, or personal content, and never sends data off your phone.</string>
     <string name="notif_counter_label">Livin Notification Counter</string>
+    <string name="widget_label_wins">Wins Grid</string>
+    <string name="widget_desc_wins">Your recent completed days at a glance.</string>
+    <string name="widget_label_screen_time">Screen Time</string>
+    <string name="widget_desc_screen_time">Today\'s screen time and Instagram limit.</string>
+    <string name="widget_label_top_three">Top 3</string>
+    <string name="widget_desc_top_three">Check off today\'s three priorities directly from your home screen.</string>
+    <string name="widget_label_daily_progress">Daily Progress</string>
+    <string name="widget_desc_daily_progress">Today\'s progress ring, focus minutes, and tasks done.</string>
+    <string name="widget_label_quick_strip">Quick Strip</string>
+    <string name="widget_desc_quick_strip">One-tap shortcuts for Task, Focus, Write, and Mood.</string>
 </resources>

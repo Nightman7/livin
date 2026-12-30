@@ -118,6 +118,7 @@ fun SettingsScreen(
     onUpdateName: (String) -> Unit,
     onUpdateTheme: (ThemeMode) -> Unit,
     onUpdateAppStyle: (AppStyle) -> Unit = {},
+    onUpdateWidgetTheme: (com.morningos.app.data.prefs.WidgetTheme) -> Unit = {},
     onUpdateDividerStyle: (DividerStyle) -> Unit = {},
     onUpdateAccentColor: (AccentColorOption) -> Unit,
     onUpdateAppIconStyle: (AppIconStyle) -> Unit = {},
@@ -230,7 +231,7 @@ fun SettingsScreen(
             }
             Text("Settings", style = MaterialTheme.typography.headlineMedium, color = MorningTheme.colors.textPrimary)
             Spacer(Modifier.weight(1f))
-            StatusPill("v1.17.2", MorningTheme.colors.surface, MorningTheme.colors.textSecondary)
+            StatusPill("v1.18.0", MorningTheme.colors.surface, MorningTheme.colors.textSecondary)
             Spacer(Modifier.width(12.dp))
         }
 
@@ -284,6 +285,18 @@ fun SettingsScreen(
                         text = prefs.appStyle.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = MorningTheme.colors.textSecondary
+                    )
+
+                    Spacer(Modifier.height(14.dp))
+                    Text(styledEyebrow("Widget Theme"), style = MaterialTheme.typography.labelSmall, color = MorningTheme.colors.textSecondary)
+                    Spacer(Modifier.height(6.dp))
+                    ConnectedSegmentedControl(
+                        options = com.morningos.app.data.prefs.WidgetTheme.entries.map { it.label },
+                        selectedIndex = prefs.widgetTheme.ordinal,
+                        onSelect = {
+                            MorningHaptics.tick(view)
+                            onUpdateWidgetTheme(com.morningos.app.data.prefs.WidgetTheme.entries[it])
+                        }
                     )
 
                     Spacer(Modifier.height(14.dp))

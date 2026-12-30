@@ -49,10 +49,17 @@ enum class AppIconStyle(val label: String, val shortLabel: String) {
     SYSTEM("System", "System")
 }
 
+@androidx.annotation.Keep
+enum class WidgetTheme(val label: String) {
+    CRISP_WHITE("Crisp White"),
+    DARK("Dark")
+}
+
 data class UserPreferences(
     val userName: String = "",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val appStyle: AppStyle = AppStyle.EDITORIAL,
+    val widgetTheme: WidgetTheme = WidgetTheme.CRISP_WHITE,
     val dividerStyle: com.morningos.app.ui.theme.DividerStyle = com.morningos.app.ui.theme.DividerStyle.AUTO,
     val accentColor: AccentColorOption = AccentColorOption.TERRACOTTA,
     val appIconStyle: AppIconStyle = AppIconStyle.SYSTEM,
@@ -119,6 +126,7 @@ class UserPreferencesRepository(private val context: Context) {
             userName = p[Keys.USER_NAME] ?: "",
             themeMode = ThemeMode.entries.firstOrNull { it.name == p[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
             appStyle = AppStyle.entries.firstOrNull { it.name == p[Keys.APP_STYLE] } ?: AppStyle.EDITORIAL,
+            widgetTheme = WidgetTheme.entries.firstOrNull { it.name == p[Keys.WIDGET_THEME] } ?: WidgetTheme.CRISP_WHITE,
             dividerStyle = com.morningos.app.ui.theme.DividerStyle.entries.firstOrNull { it.name == p[Keys.DIVIDER_STYLE] }
                 ?: com.morningos.app.ui.theme.DividerStyle.AUTO,
             accentColor = AccentColorOption.entries.firstOrNull { it.name == p[Keys.ACCENT_COLOR] } ?: AccentColorOption.TERRACOTTA,
@@ -167,6 +175,7 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateUserName(name: String) = context.dataStore.edit { it[Keys.USER_NAME] = name.trim() }
     suspend fun updateThemeMode(mode: ThemeMode) = context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     suspend fun updateAppStyle(style: AppStyle) = context.dataStore.edit { it[Keys.APP_STYLE] = style.name }
+    suspend fun updateWidgetTheme(theme: WidgetTheme) = context.dataStore.edit { it[Keys.WIDGET_THEME] = theme.name }
     suspend fun updateDividerStyle(style: com.morningos.app.ui.theme.DividerStyle) = context.dataStore.edit { it[Keys.DIVIDER_STYLE] = style.name }
     suspend fun updateAccentColor(option: AccentColorOption) = context.dataStore.edit { it[Keys.ACCENT_COLOR] = option.name }
     suspend fun updateAppIconStyle(style: AppIconStyle) = context.dataStore.edit { it[Keys.APP_ICON_STYLE] = style.name }
@@ -250,6 +259,7 @@ class UserPreferencesRepository(private val context: Context) {
         val USER_NAME = stringPreferencesKey("user_name")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val APP_STYLE = stringPreferencesKey("app_style")
+        val WIDGET_THEME = stringPreferencesKey("widget_theme")
         val DIVIDER_STYLE = stringPreferencesKey("divider_style")
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val APP_ICON_STYLE = stringPreferencesKey("app_icon_style")

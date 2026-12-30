@@ -42,6 +42,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -139,6 +141,9 @@ import com.morningos.app.ui.theme.JetBrainsMono
 import com.morningos.app.ui.theme.MorningTheme
 import com.morningos.app.ui.theme.OnAccentCharcoal
 import com.morningos.app.ui.theme.PopButterYellow
+import com.morningos.app.ui.theme.PopCoralPink
+import com.morningos.app.ui.theme.PopMint
+import com.morningos.app.ui.theme.PopPeriwinkle
 import com.morningos.app.ui.theme.tabular
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -264,6 +269,8 @@ fun JournalAndMoodScreen(
     var editingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
     var draftPrefillContent by remember { mutableStateOf<String?>(null) }
     var returnToReaderAfterEdit by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(prefillContent) {
         if (!prefillContent.isNullOrBlank()) {
@@ -392,7 +399,11 @@ fun JournalAndMoodScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)) {
+        val isPop = MorningTheme.isPop
+        val isCyber = MorningTheme.isCyber
+        val sidePad = if (isPop || isCyber) 16.dp else 20.dp
+
+        Column(modifier = Modifier.padding(start = sidePad, end = sidePad, top = 12.dp, bottom = 0.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -400,21 +411,84 @@ fun JournalAndMoodScreen(
             ) {
                 Text(
                     if (activeTab == 0) "Journal" else "Mood & Energy",
-                    style = if (MorningTheme.isCyber) MaterialTheme.typography.headlineLarge
+                    style = if (isCyber) MaterialTheme.typography.headlineLarge
                     else MaterialTheme.typography.headlineLarge.copy(fontFamily = MorningTheme.displayFont),
                     color = MorningTheme.colors.textPrimary
                 )
                 if (activeTab == 0) {
-                    MorphingActionButton(
-                        text = "+ Write",
-                        onClick = {
-                            MorningHaptics.tick(view)
-                            editingEntry = null
-                            draftPrefillContent = null
-                            returnToReaderAfterEdit = false
-                            isEditingFullScreen = true
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (sortedEntries.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    MorningHaptics.tick(view)
+                                    if (searchOpen) {
+                                        searchOpen = false
+                                        searchQuery = ""
+                                    } else {
+                                        searchOpen = true
+                                    }
+                                },
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (searchOpen) Icons.Outlined.Close else Icons.Outlined.Search,
+                                    contentDescription = if (searchOpen) "Close search" else "Search entries",
+                                    tint = if (searchOpen) MorningTheme.colors.textPrimary else MorningTheme.colors.textSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
-                    )
+                        val writeShape = when {
+                            isCyber -> CutCornerShape(6.dp)
+                            else -> RoundedCornerShape(999.dp)
+                        }
+                        val writeBg = when {
+                            isPop -> PopButterYellow
+                            isCyber -> MorningTheme.colors.surface
+                            else -> Color.Transparent
+                        }
+                        val writeBorder = when {
+                            isPop -> BorderStroke(1.5.dp, OnAccentCharcoal)
+                            isCyber -> BorderStroke(1.dp, MorningTheme.colors.accent.copy(alpha = 0.55f))
+                            else -> BorderStroke(1.dp, MorningTheme.colors.border.copy(alpha = 0.85f))
+                        }
+                        val writeInk = when {
+                            isPop -> OnAccentCharcoal
+                            isCyber -> MorningTheme.colors.accent
+                            else -> MorningTheme.colors.textPrimary
+                        }
+                        Surface(
+                            onClick = {
+                                MorningHaptics.tick(view)
+                                editingEntry = null
+                                draftPrefillContent = null
+                                returnToReaderAfterEdit = false
+                                isEditingFullScreen = true
+                            },
+                            shape = writeShape,
+                            color = writeBg,
+                            border = writeBorder,
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 13.dp)
+                            ) {
+                                Text(
+                                    text = "+ Write",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = if (isPop) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = writeInk,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
                 } else {
                     StatusPill(
                         text = if (state.preferences.aiShareJournal) "AI Opt-in" else "Private",
@@ -423,15 +497,101 @@ fun JournalAndMoodScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            ConnectedSegmentedControl(
-                options = listOf("Entries", "Mood"),
-                selectedIndex = activeTab,
-                onSelect = {
-                    MorningHaptics.tick(view)
-                    activeTab = it
+
+            Spacer(Modifier.height(10.dp))
+
+            // Quiet underline tab switcher (replaces bulky pill capsule)
+            val tabUnderlineColor = if (isPop) PopPeriwinkle else MorningTheme.colors.accent
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    listOf("Entries", "Mood").forEachIndexed { idx, label ->
+                        val selected = activeTab == idx
+                        Column(
+                            modifier = Modifier
+                                .clickable {
+                                    MorningHaptics.tick(view)
+                                    activeTab = idx
+                                    if (idx != 0) {
+                                        searchOpen = false
+                                        searchQuery = ""
+                                    }
+                                }
+                                .padding(top = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontFamily = if (isCyber) JetBrainsMono else MaterialTheme.typography.titleSmall.fontFamily
+                                ),
+                                color = if (selected) MorningTheme.colors.textPrimary else MorningTheme.colors.textMuted,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(if (selected) 44.dp else 0.dp)
+                                    .height(2.dp)
+                                    .clip(RoundedCornerShape(1.dp))
+                                    .background(if (selected) tabUnderlineColor else Color.Transparent)
+                            )
+                        }
+                    }
                 }
-            )
+                HairlineDivider()
+            }
+
+            AnimatedVisibility(
+                visible = activeTab == 0 && searchOpen && sortedEntries.isNotEmpty(),
+                enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(170)) + fadeOut(tween(120))
+            ) {
+                val searchFocus = remember { FocusRequester() }
+                LaunchedEffect(Unit) {
+                    searchFocus.requestFocus()
+                }
+                val searchShape = if (isCyber) CutCornerShape(6.dp) else RoundedCornerShape(12.dp)
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            "Search entries...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MorningTheme.colors.textMuted
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = MorningTheme.colors.textMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(32.dp)) {
+                                Icon(
+                                    Icons.Outlined.Close,
+                                    contentDescription = "Clear search",
+                                    tint = MorningTheme.colors.textMuted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = searchShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 4.dp)
+                        .focusRequester(searchFocus)
+                )
+            }
         }
 
         if (activeTab == 0) {
@@ -439,6 +599,9 @@ fun JournalAndMoodScreen(
                 entries = sortedEntries,
                 drafts = sortedDrafts,
                 moodEntries = state.moodEntries,
+                todayEpochDay = state.todayEpochDay,
+                search = searchQuery,
+                onClearSearch = { searchQuery = "" },
                 onOpenEntry = { entry ->
                     MorningHaptics.tick(view)
                     readingEntryId = entry.id
@@ -471,12 +634,14 @@ private fun JournalFeedContent(
     entries: List<JournalEntryEntity>,
     drafts: List<JournalEntryEntity>,
     moodEntries: List<com.morningos.app.data.local.MoodEntryEntity>,
+    todayEpochDay: Long,
+    search: String,
+    onClearSearch: () -> Unit,
     onOpenEntry: (JournalEntryEntity) -> Unit,
     onOpenDraft: (JournalEntryEntity) -> Unit,
     onDeleteDraft: (JournalEntryEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var search by remember { mutableStateOf("") }
     var draftsExpanded by remember(drafts.size > 3) { mutableStateOf(drafts.size <= 3) }
     var pendingDeleteDraft by remember { mutableStateOf<JournalEntryEntity?>(null) }
 
@@ -508,60 +673,61 @@ private fun JournalFeedContent(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 24.dp)
                 .padding(bottom = 140.dp),
             contentAlignment = Alignment.Center
         ) {
-            EditorialCard(
-                isHero = true,
-                popLipTint = com.morningos.app.ui.theme.PopPeriwinkle,
-                contentPadding = 24.dp
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (MorningTheme.isPop) com.morningos.app.ui.theme.PopPeriwinkle else MorningTheme.colors.accentSoft,
+                    border = if (MorningTheme.isPop) BorderStroke(1.5.dp, Color(0xFF141311)) else null
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (MorningTheme.isPop) com.morningos.app.ui.theme.PopPeriwinkle else MorningTheme.colors.accentSoft,
-                        border = if (MorningTheme.isPop) BorderStroke(1.5.dp, Color(0xFF141311)) else null
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = null,
-                            tint = if (MorningTheme.isPop) OnAccentCharcoal else MorningTheme.colors.accent,
-                            modifier = Modifier.padding(12.dp).size(22.dp)
-                        )
-                    }
-                    Text(
-                        "Your notebook is quiet.",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontFamily = MorningTheme.displayFont),
-                        color = MorningTheme.colors.textPrimary,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Text(
-                        "Entries stay private on your device. Capture a quick thought whenever you're ready.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MorningTheme.colors.textSecondary,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = null,
+                        tint = if (MorningTheme.isPop) OnAccentCharcoal else MorningTheme.colors.accent,
+                        modifier = Modifier.padding(12.dp).size(22.dp)
                     )
                 }
+                Text(
+                    "Your notebook is quiet.",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = MorningTheme.displayFont),
+                    color = MorningTheme.colors.textPrimary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Text(
+                    "Entries stay private on your device. Capture a quick thought whenever you're ready.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MorningTheme.colors.textSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
             }
         }
         return
     }
 
+    val isPop = MorningTheme.isPop
+    val isCyber = MorningTheme.isCyber
+    val currentYear = remember(todayEpochDay) { LocalDate.ofEpochDay(todayEpochDay).year }
+    val shortDateFmt = remember { DateTimeFormatter.ofPattern("d MMM · EEE") }
+    val yearDateFmt = remember { DateTimeFormatter.ofPattern("d MMM yyyy") }
+    val sidePad = if (isPop || isCyber) 16.dp else 20.dp
+
     Box(modifier = modifier.fillMaxWidth()) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = com.morningos.app.ui.theme.MorningSpacing.screenHorizontal,
-                end = com.morningos.app.ui.theme.MorningSpacing.screenHorizontal,
-                top = 4.dp,
+                start = sidePad,
+                end = sidePad,
+                top = if (isPop || isCyber) 12.dp else 6.dp,
                 bottom = 124.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(com.morningos.app.ui.theme.MorningSpacing.sectionGap)
+            verticalArrangement = Arrangement.spacedBy(if (isPop || isCyber) 10.dp else 0.dp)
         ) {
             if (drafts.isNotEmpty() && search.isBlank()) {
                 item(key = "drafts_header") {
@@ -569,20 +735,21 @@ private fun JournalFeedContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(top = 6.dp, bottom = 6.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .then(if (canCollapse) Modifier.clickable { draftsExpanded = !draftsExpanded } else Modifier)
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                            .padding(vertical = 2.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (MorningTheme.isCyber) "// DRAFTS · ${drafts.size}" else "DRAFTS · ${drafts.size}",
-                            style = if (MorningTheme.isCyber) {
+                            text = if (isCyber) "// DRAFTS · ${drafts.size}" else "DRAFTS · ${drafts.size}",
+                            style = if (isCyber) {
                                 MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono).tabular()
                             } else {
                                 MaterialTheme.typography.labelSmall.tabular()
                             },
-                            color = if (MorningTheme.isPop) PopButterYellow else MorningTheme.colors.accent
+                            color = if (isPop) PopButterYellow else MorningTheme.colors.accent
                         )
                         if (canCollapse) {
                             Icon(
@@ -596,7 +763,10 @@ private fun JournalFeedContent(
                 }
                 if (draftsExpanded) {
                     item(key = "drafts_list") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = if (isPop || isCyber) 4.dp else 12.dp)
+                        ) {
                             drafts.forEach { draft ->
                                 DraftCard(
                                     draft = draft,
@@ -610,32 +780,12 @@ private fun JournalFeedContent(
             }
 
             if (entries.isNotEmpty()) {
-                item {
-                    OutlinedTextField(
-                        value = search,
-                        onValueChange = { search = it },
-                        placeholder = { Text("Search ${entryCountLabel(entries.size)}...") },
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                }
-                item {
-                    Text(
-                        entryCountLabel(filtered.size).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.tabular(),
-                        color = MorningTheme.colors.textMuted,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-
                 if (filtered.isEmpty()) {
                     item {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 32.dp),
+                                .padding(vertical = 40.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -644,71 +794,138 @@ private fun JournalFeedContent(
                                 style = MaterialTheme.typography.titleLarge.copy(fontFamily = MorningTheme.displayFont),
                                 color = MorningTheme.colors.textPrimary
                             )
-                            TextButton(onClick = { search = "" }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            TextButton(onClick = onClearSearch, modifier = Modifier.heightIn(min = 48.dp)) {
                                 Text("Clear search", color = MorningTheme.colors.accent, style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
                 } else {
-                    item {
-                        EditorialCard(contentPadding = 0.dp) {
-                            filtered.forEachIndexed { idx, entry ->
-                                if (idx > 0) HairlineDivider(Modifier.padding(horizontal = 18.dp))
-                                val dateTxt = LocalDate.ofEpochDay(entry.epochDay)
-                                    .format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy"))
-                                val wc = remember(entry) { journalWordCount(entry) }
-                                val moodLevel = moodByDay[entry.epochDay]
-                                val cleanPreview = remember(entry.content, entry.gratitude, entry.reflection) {
-                                    JournalDocument.previewText(entry.content, entry.gratitude, entry.reflection)
-                                }
+                    items(filtered.size, key = { filtered[it].id }) { idx ->
+                        val entry = filtered[idx]
+                        val entryDate = remember(entry.epochDay) { LocalDate.ofEpochDay(entry.epochDay) }
+                        val dateTxt = remember(entry.epochDay, todayEpochDay) {
+                            when {
+                                entry.epochDay == todayEpochDay -> "Today"
+                                entry.epochDay == todayEpochDay - 1L -> "Yesterday"
+                                entryDate.year == currentYear -> entryDate.format(shortDateFmt)
+                                else -> entryDate.format(yearDateFmt)
+                            }
+                        }
+                        val moodLabel = moodByDay[entry.epochDay]?.let { MoodLevel.fromValue(it).label }
+                        val metaLine = if (moodLabel != null) "$dateTxt · $moodLabel" else dateTxt
+                        val cleanPreview = remember(entry.content, entry.gratitude, entry.reflection) {
+                            JournalDocument.previewText(entry.content, entry.gratitude, entry.reflection)
+                        }
 
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onOpenEntry(entry) }
-                                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        when {
+                            isPop -> {
+                                val popPalette = listOf(PopPeriwinkle, PopButterYellow, PopMint, PopCoralPink)
+                                val rowTint = popPalette[idx % popPalette.size]
+                                EditorialCard(
+                                    containerColor = MorningTheme.colors.surface,
+                                    popLipTint = rowTint,
+                                    contentPadding = 16.dp
                                 ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onOpenEntry(entry) },
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Text(
-                                            dateTxt.uppercase(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MorningTheme.colors.accent
+                                            text = metaLine,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                            color = rowTint
                                         )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            if (moodLevel != null) {
-                                                Text(
-                                                    MoodLevel.fromValue(moodLevel).label,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MorningTheme.colors.textSecondary
-                                                )
-                                            }
-                                            if (wc > 0) {
-                                                Text(
-                                                    "$wc w",
-                                                    style = MaterialTheme.typography.labelSmall.tabular(),
-                                                    color = MorningTheme.colors.textMuted
-                                                )
-                                            }
+                                        Text(
+                                            text = entry.title.ifBlank { "Untitled entry" },
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontFamily = MorningTheme.displayFont,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MorningTheme.colors.textPrimary
+                                        )
+                                        if (cleanPreview.isNotBlank()) {
+                                            Text(
+                                                text = cleanPreview,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MorningTheme.colors.textSecondary,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     }
-                                    Text(
-                                        text = entry.title.ifBlank { "Untitled entry" },
-                                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = MorningTheme.displayFont),
-                                        color = MorningTheme.colors.textPrimary
-                                    )
-                                    if (cleanPreview.isNotBlank()) {
+                                }
+                            }
+                            isCyber -> {
+                                val rowShape = CutCornerShape(6.dp)
+                                Surface(
+                                    onClick = { onOpenEntry(entry) },
+                                    shape = rowShape,
+                                    color = MorningTheme.colors.surface.copy(alpha = 0.85f),
+                                    border = BorderStroke(1.dp, MorningTheme.colors.border),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
                                         Text(
-                                            text = cleanPreview,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MorningTheme.colors.textSecondary,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
+                                            text = metaLine.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
+                                            color = MorningTheme.colors.accent
                                         )
+                                        Text(
+                                            text = entry.title.ifBlank { "Untitled entry" },
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMono, fontWeight = FontWeight.Medium),
+                                            color = MorningTheme.colors.textPrimary
+                                        )
+                                        if (cleanPreview.isNotBlank()) {
+                                            Text(
+                                                text = cleanPreview,
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono),
+                                                color = MorningTheme.colors.textSecondary,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            else -> {
+                                // Open, borderless Editorial notebook index directly on the canvas
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    if (idx > 0) HairlineDivider()
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onOpenEntry(entry) }
+                                            .padding(vertical = 18.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text(
+                                            text = metaLine,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MorningTheme.colors.textMuted
+                                        )
+                                        Text(
+                                            text = entry.title.ifBlank { "Untitled entry" },
+                                            style = MaterialTheme.typography.headlineSmall.copy(
+                                                fontFamily = MorningTheme.displayFont,
+                                                fontWeight = FontWeight.Normal
+                                            ),
+                                            color = MorningTheme.colors.textPrimary
+                                        )
+                                        if (cleanPreview.isNotBlank()) {
+                                            Spacer(Modifier.height(1.dp))
+                                            Text(
+                                                text = cleanPreview,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MorningTheme.colors.textSecondary.copy(alpha = 0.85f),
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }

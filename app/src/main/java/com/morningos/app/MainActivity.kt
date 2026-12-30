@@ -127,15 +127,25 @@ private enum class OverlayScreen { NONE, COACH, SETTINGS }
 
 class MainActivity : ComponentActivity() {
     private lateinit var viewModel: MorningOSViewModel
+    private var pendingWidgetTarget by mutableStateOf<String?>(null)
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* Respect user decision gracefully */ }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(com.morningos.app.widgets.LivinWidgetUpdater.EXTRA_WIDGET_TARGET)?.let {
+            pendingWidgetTarget = it
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         viewModel = ViewModelProvider(this)[MorningOSViewModel::class.java]
+        pendingWidgetTarget = intent?.getStringExtra(com.morningos.app.widgets.LivinWidgetUpdater.EXTRA_WIDGET_TARGET)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -177,6 +187,49 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 val tabStateHolder = rememberSaveableStateHolder()
                 val rootView = LocalView.current
+
+                LaunchedEffect(pendingWidgetTarget) {
+                    val target = pendingWidgetTarget ?: return@LaunchedEffect
+                    pendingWidgetTarget = null
+                    fabMenuExpanded = false
+                    overlay = OverlayScreen.NONE
+                    previousOverlay = OverlayScreen.NONE
+                    when (target) {
+                        "insights" -> {
+                            insightsInitialSubTab = 0
+                            selectedTab = MainTab.INSIGHTS
+                        }
+                        "wellbeing" -> {
+                            insightsInitialSubTab = 1
+                            selectedTab = MainTab.INSIGHTS
+                        }
+                        "tasks" -> {
+                            tasksInitialSubTab = 0
+                            currentTasksSubTab = 0
+                            selectedTab = MainTab.TASKS
+                        }
+                        "focus" -> selectedTab = MainTab.FOCUS
+                        "quick_task" -> {
+                            selectedTab = MainTab.TODAY
+                            quickCaptureMode = 0
+                            showQuickCapture = true
+                        }
+                        "journal_write" -> selectedTab = MainTab.JOURNAL
+                        "mood" -> selectedTab = MainTab.JOURNAL
+                    }
+                }
+
+                LaunchedEffect(
+                    state.tasks,
+                    state.habitCompletions,
+                    state.morningCompletionsToday,
+                    state.todayFocusMinutes,
+                    state.preferences.appStyle,
+                    state.preferences.accentColor,
+                    state.preferences.widgetTheme
+                ) {
+                    com.morningos.app.widgets.LivinWidgetUpdater.updateAll(this@MainActivity)
+                }
 
                 BackHandler(enabled = true) {
                     when {
@@ -357,6 +410,7 @@ class MainActivity : ComponentActivity() {
                                         onUpdateName = viewModel::updateUserName,
                                         onUpdateTheme = viewModel::updateThemeMode,
                                         onUpdateAppStyle = viewModel::updateAppStyle,
+                                        onUpdateWidgetTheme = viewModel::updateWidgetTheme,
                                         onUpdateDividerStyle = viewModel::updateDividerStyle,
                                         onUpdateAccentColor = viewModel::updateAccentColor,
                                         onUpdateAppIconStyle = viewModel::updateAppIconStyle,

@@ -138,5 +138,68 @@
         <receiver
             android:name=".service.FocusActionReceiver"
             android:exported="false" />
+
+        <!-- Livin Home Screen Widgets -->
+        <receiver
+            android:name=".widgets.WinsGridWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_wins">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_wins" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.ScreenTimeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_screen_time">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.morningos.app.widget.ACTION_REFRESH_SCREEN_TIME" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_screen_time" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.TopThreeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_top_three">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.morningos.app.widget.ACTION_TOGGLE_TASK" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_top_three" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.DailyProgressWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_daily_progress">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_daily_progress" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.QuickStripWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label_quick_strip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_quick_strip" />
+        </receiver>
     </application>
 </manifest>
