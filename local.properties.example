@@ -1,0 +1,14 @@
+# Copy this file to local.properties (which is git-ignored) and fill in your local paths.
+# Do NOT commit local.properties or any real passwords/API keys.
+
+sdk.dir=/path/to/your/Android/Sdk
+
+# Optional: Release signing configuration (if you configure a custom upload keystore)
+# RELEASE_STORE_FILE=/path/to/your-release-key.jks
+# RELEASE_STORE_PASSWORD=your_store_password
+# RELEASE_KEY_ALIAS=your_key_alias
+# RELEASE_KEY_PASSWORD=your_key_password
+
+# Note: Personal Coach API keys (Gemini or OpenAI-compatible providers) are entered
+# directly inside the app under Settings > Personal Coach and stored locally on device.
+# You do NOT need to put any AI API key in this file.

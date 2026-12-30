@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Livin</string>
+    <string name="channel_focus_name">Focus Timer</string>
+    <string name="channel_focus_desc">Active countdown and completion alerts for deep work sessions.</string>
+    <string name="channel_routine_name">Morning Protocol</string>
+    <string name="channel_routine_desc">Gentle morning routine and daily planning reminders.</string>
+    <string name="channel_habits_name">Tasks &amp; Habits</string>
+    <string name="channel_habits_desc">Scheduled task and habit reminders.</string>
+    <string name="channel_wellbeing_name">Digital Wellbeing</string>
+    <string name="channel_wellbeing_desc">Screen-time limits, Scroll Tax prompts, and daily reports.</string>
+    <string name="accessibility_guard_label">Livin App &amp; Reels Guard</string>
+    <string name="accessibility_guard_desc">Strictly opt-in on-device guard that detects when a monitored social app hits your daily limit or when Instagram Reels is opened (when Reels-only mode is turned on). Never reads messages, passwords, or personal content, and never sends data off your phone.</string>
+    <string name="notif_counter_label">Livin Notification Counter</string>
+</resources>

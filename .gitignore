@@ -1,0 +1,37 @@
+# Android / Gradle build outputs
+*.iml
+.gradle/
+.kotlin/
+/local.properties
+/.idea/
+/captures/
+.externalNativeBuild/
+.cxx/
+build/
+app/build/
+out/
+
+# Signed APKs / Bundles / Keystores (never commit signing secrets)
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+*.p12
+*.pepk
+keystore.properties
+signing.properties
+
+# Local environment / secrets
+.env
+.env.*
+google-services.json
+secrets.properties
+
+# OS / Editor / Internal scratch
+.DS_Store
+Thumbs.db
+*.swp
+*~
+DEVELOPMENT_LOG.md
