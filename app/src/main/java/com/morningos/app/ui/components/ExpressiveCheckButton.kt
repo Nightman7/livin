@@ -84,40 +84,56 @@ fun ExpressiveCheckButton(
 
     // Explicit user-toggle counter so bursts & spring pops NEVER replay on initial list load or scroll
     var burstToken by remember { mutableIntStateOf(0) }
+    val reducedMotion = rememberReducedMotion()
     val popScale = remember { Animatable(1f) }
+    val bonusTwist = remember { Animatable(0f) }
     val checkDraw = remember { Animatable(if (checked) 1f else 0f) }
     val ringProgress = remember { Animatable(0f) }
     val sparkProgress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(checked) {
-        if (checked) {
-            checkDraw.animateTo(1f, tween(durationMillis = 420, easing = FastOutSlowInEasing))
+        if (reducedMotion) {
+            checkDraw.snapTo(if (checked) 1f else 0f)
+        } else if (checked) {
+            checkDraw.animateTo(1f, tween(durationMillis = if (isCyber) 220 else 420, easing = FastOutSlowInEasing))
         } else {
-            checkDraw.animateTo(0f, tween(durationMillis = 180, easing = FastOutSlowInEasing))
+            checkDraw.animateTo(0f, tween(durationMillis = 160, easing = FastOutSlowInEasing))
         }
     }
 
     LaunchedEffect(burstToken) {
-        if (burstToken > 0) {
+        if (burstToken > 0 && !reducedMotion) {
             launch {
                 popScale.snapTo(0.84f)
                 popScale.animateTo(
-                    targetValue = 1.16f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+                    targetValue = if (isPop) 1.20f else if (isCyber) 1.08f else 1.14f,
+                    animationSpec = if (isCyber) {
+                        tween(durationMillis = 110, easing = FastOutSlowInEasing)
+                    } else {
+                        spring(dampingRatio = if (isPop) Spring.DampingRatioLowBouncy else Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+                    }
                 )
                 popScale.animateTo(
                     targetValue = 1f,
                     animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
                 )
             }
+            if (burstToken % 3 == 0) {
+                launch {
+                    bonusTwist.snapTo(0f)
+                    bonusTwist.animateTo(if (isCyber) -6f else -11f, tween(90, easing = FastOutSlowInEasing))
+                    bonusTwist.animateTo(if (isCyber) 4f else 9f, tween(110, easing = FastOutSlowInEasing))
+                    bonusTwist.animateTo(0f, spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow))
+                }
+            }
             launch {
                 ringProgress.snapTo(0f)
-                ringProgress.animateTo(1f, tween(durationMillis = 480, easing = FastOutSlowInEasing))
+                ringProgress.animateTo(1f, tween(durationMillis = if (isCyber) 260 else 480, easing = FastOutSlowInEasing))
             }
             launch {
                 sparkProgress.snapTo(0f)
-                sparkProgress.animateTo(1f, tween(durationMillis = 520, easing = FastOutSlowInEasing))
+                sparkProgress.animateTo(1f, tween(durationMillis = if (isCyber) 280 else 520, easing = FastOutSlowInEasing))
             }
         }
     }
@@ -217,6 +233,7 @@ fun ExpressiveCheckButton(
                     val s = popScale.value * pressScale
                     scaleX = s
                     scaleY = s
+                    rotationZ = bonusTwist.value
                 }
                 .clip(activeShape)
                 .background(bgColor)

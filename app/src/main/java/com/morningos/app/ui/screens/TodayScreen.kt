@@ -182,11 +182,23 @@ fun TodayScreen(
     var morningExpanded by remember { mutableStateOf(!morningAllResolved && !isAfterNoon) }
     var morningSunk by remember { mutableStateOf(isAfterNoon || morningAllResolved) }
     var morningCelebratePulse by remember { mutableStateOf(false) }
+    var morningCelebrateToken by remember { mutableIntStateOf(0) }
+    var top3CelebrateToken by remember { mutableIntStateOf(0) }
+    val allTop3Done = state.topThreeTasks.size >= 3 && state.topThreeTasks.all { it.isCompleted }
+    var prevAllTop3Done by remember { mutableStateOf(allTop3Done) }
+    androidx.compose.runtime.LaunchedEffect(allTop3Done) {
+        if (allTop3Done && !prevAllTop3Done) {
+            top3CelebrateToken++
+            MorningHaptics.milestone(view)
+        }
+        prevAllTop3Done = allTop3Done
+    }
     var prevMorningAllResolved by remember { mutableStateOf(morningAllResolved) }
     androidx.compose.runtime.LaunchedEffect(morningAllResolved, isAfterNoon) {
         if (morningAllResolved && !prevMorningAllResolved) {
-            // Beat 1: Happy spring pop while final check + strikethrough play out
+            // Beat 1: Happy spring pop + celebration spark burst while final check + strikethrough play out
             morningCelebratePulse = true
+            morningCelebrateToken++
             delay(320L)
             morningCelebratePulse = false
             delay(560L)
@@ -729,8 +741,17 @@ fun TodayScreen(
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = heroSecondary
                                             )
+                                            val targetIdx = consistency.score ?: 0
+                                            val animatedIdx by androidx.compose.animation.core.animateIntAsState(
+                                                targetValue = targetIdx,
+                                                animationSpec = androidx.compose.animation.core.tween(
+                                                    durationMillis = if (isCyberCard) 260 else 560,
+                                                    easing = androidx.compose.animation.core.FastOutSlowInEasing
+                                                ),
+                                                label = "index_rollup"
+                                            )
                                             StatusPill(
-                                                text = consistency.score?.let { "Index $it" } ?: "No plan",
+                                                text = consistency.score?.let { "Index $animatedIdx" } ?: "No plan",
                                                 backgroundColor = when {
                                                     isPopCard -> com.morningos.app.ui.theme.OnAccentCharcoal
                                                     isEditorialCard -> MorningTheme.colors.accent
@@ -1046,7 +1067,7 @@ fun TodayScreen(
                                                 .fillMaxWidth()
                                                 .clickable(onClick = triggerToggle)
                                                 .padding(vertical = 2.dp),
-                                            verticalAlignment = Alignment.Top
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             com.morningos.app.ui.components.ExpressiveCheckButton(
                                                 checked = task.isCompleted,
@@ -1061,12 +1082,12 @@ fun TodayScreen(
                                                 text = task.title,
                                                 struck = task.isCompleted,
                                                 style = MaterialTheme.typography.titleMedium.copy(
-                                                    lineHeight = MaterialTheme.typography.titleMedium.fontSize * 1.3f
+                                                    lineHeight = MaterialTheme.typography.titleMedium.fontSize * 1.25f
                                                 ),
-                                                modifier = Modifier.weight(1f).padding(top = 4.dp)
+                                                modifier = Modifier.weight(1f)
                                             )
                                             Spacer(Modifier.width(8.dp))
-                                            Box(modifier = Modifier.padding(top = 4.dp)) {
+                                            Box {
                                                 StatusPill(
                                                     text = "#${idx + 1}",
                                                     backgroundColor = when {
@@ -1411,12 +1432,6 @@ fun TodayScreen(
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MorningTheme.colors.textMuted
                                                     )
-                                                } else {
-                                                    Text(
-                                                        "${step.estimatedMinutes}m",
-                                                        style = MaterialTheme.typography.bodySmall.tabular(),
-                                                        color = MorningTheme.colors.textSecondary
-                                                    )
                                                 }
                                             }
                                             DropdownMenu(
@@ -1545,6 +1560,10 @@ fun TodayScreen(
                                 trayContent = morningRowsContent
                             )
                         }
+                        com.morningos.app.ui.components.CelebrationSparkBurst(
+                            triggerToken = morningCelebrateToken,
+                            modifier = Modifier.matchParentSize()
+                        )
                         }
                     }
                 }
@@ -1810,7 +1829,7 @@ fun TodayScreen(
                                             else -> androidx.compose.ui.graphics.Color.Transparent
                                         }
                                         Row(
-                                            verticalAlignment = Alignment.Top,
+                                            verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(10.dp))
@@ -1821,7 +1840,6 @@ fun TodayScreen(
                                             if (isCrit || isHi) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .padding(top = 5.dp)
                                                         .width(if (isCrit) 3.dp else 2.dp)
                                                         .height(22.dp)
                                                         .clip(RoundedCornerShape(2.dp))
@@ -1851,7 +1869,7 @@ fun TodayScreen(
                                                 onToggle = triggerUpcoming
                                             )
                                             Spacer(Modifier.width(8.dp))
-                                            Column(modifier = Modifier.weight(1f).padding(top = 4.dp)) {
+                                            Column(modifier = Modifier.weight(1f)) {
                                                 com.morningos.app.ui.components.AnimatedStrikeText(
                                                     text = t.title,
                                                     struck = t.isCompleted,

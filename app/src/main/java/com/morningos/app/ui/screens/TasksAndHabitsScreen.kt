@@ -735,7 +735,7 @@ private fun TasksListContent(
                                         .fillMaxWidth()
                                         .clickable { expandedTaskId = if (expandedTaskId == t.id) null else t.id }
                                         .padding(vertical = 2.dp),
-                                    verticalAlignment = Alignment.Top,
+                                    verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     MinimalCheckCircle(
@@ -749,19 +749,17 @@ private fun TasksListContent(
                                     Text(
                                         t.title,
                                         style = MaterialTheme.typography.bodyMedium.copy(
-                                            lineHeight = MaterialTheme.typography.bodyMedium.fontSize * 1.3f
+                                            lineHeight = MaterialTheme.typography.bodyMedium.fontSize * 1.25f
                                         ),
                                         textDecoration = if (t.isCompleted) TextDecoration.LineThrough else null,
                                         color = if (t.isCompleted) MorningTheme.colors.textMuted else MorningTheme.colors.textPrimary,
-                                        modifier = Modifier.weight(1f).padding(top = 5.dp),
+                                        modifier = Modifier.weight(1f),
                                         softWrap = true,
                                         maxLines = 3
                                     )
                                     val topPrio = TaskPriority.entries.firstOrNull { it.name == t.priority } ?: TaskPriority.MEDIUM
                                     if (topPrio == TaskPriority.HIGH || topPrio == TaskPriority.CRITICAL) {
-                                        Box(modifier = Modifier.padding(top = 4.dp)) {
-                                            PriorityBadge(priority = topPrio)
-                                        }
+                                        PriorityBadge(priority = topPrio)
                                     }
                                     Box(
                                         modifier = Modifier
@@ -888,12 +886,11 @@ private fun TasksListContent(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (isCritical || isHigh) {
                             Box(
                                 modifier = Modifier
-                                    .padding(top = 6.dp)
                                     .width(if (isCritical) 3.dp else 2.dp)
                                     .height(24.dp)
                                     .clip(RoundedCornerShape(2.dp))
@@ -915,12 +912,12 @@ private fun TasksListContent(
                             onToggle = triggerTaskToggle
                         )
                         Spacer(Modifier.width(8.dp))
-                        Column(modifier = Modifier.weight(1f).padding(top = 5.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
                             AnimatedStrikeText(
                                 text = task.title,
                                 struck = task.isCompleted,
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    lineHeight = MaterialTheme.typography.titleMedium.fontSize * 1.3f,
+                                    lineHeight = MaterialTheme.typography.titleMedium.fontSize * 1.25f,
                                     fontWeight = when {
                                         isCritical -> FontWeight.SemiBold
                                         isHigh -> FontWeight.Medium
@@ -939,22 +936,18 @@ private fun TasksListContent(
                         }
                         if (!isLow && (prioEnum != TaskPriority.MEDIUM || isCyber)) {
                             Spacer(Modifier.width(6.dp))
-                            Box(modifier = Modifier.padding(top = 7.dp)) {
-                                PriorityBadge(priority = prioEnum)
-                            }
+                            PriorityBadge(priority = prioEnum)
                         }
                         if (task.dueEpochDay != state.todayEpochDay && carried == 0L) {
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = LocalDate.ofEpochDay(task.dueEpochDay).format(DateTimeFormatter.ofPattern("d MMM")),
                                 style = MaterialTheme.typography.labelSmall.tabular(),
-                                color = MorningTheme.colors.textSecondary,
-                                modifier = Modifier.padding(top = 8.dp)
+                                color = MorningTheme.colors.textSecondary
                             )
                         }
                         Box(
                             modifier = Modifier
-                                .padding(top = 1.dp)
                                 .size(34.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { onToggleTopThree(task) },
@@ -1117,7 +1110,7 @@ private fun TasksListContent(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.Top
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 MinimalCheckCircle(
                                     checked = task.isCompleted,
@@ -1135,11 +1128,10 @@ private fun TasksListContent(
                                     struck = task.isCompleted,
                                     style = MaterialTheme.typography.bodyMedium,
                                     activeColor = MorningTheme.colors.textPrimary.copy(alpha = 0.72f),
-                                    modifier = Modifier.weight(1f).padding(top = 6.dp)
+                                    modifier = Modifier.weight(1f)
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .padding(top = 1.dp)
                                         .size(32.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .clickable { onToggleTopThree(task) },
@@ -1610,12 +1602,6 @@ private fun MorningProtocolContent(
                                         "Skipped today",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MorningTheme.colors.textMuted
-                                    )
-                                } else if (step.estimatedMinutes > 0) {
-                                    Text(
-                                        "${step.estimatedMinutes} min",
-                                        style = MaterialTheme.typography.bodySmall.tabular(),
-                                        color = MorningTheme.colors.textSecondary
                                     )
                                 }
                             }
@@ -2097,11 +2083,6 @@ private fun MorningStepDialog(
     val btnShape = if (isCyber) CutCornerShape(6.dp) else RoundedCornerShape(12.dp)
 
     var title by remember(existing?.id) { mutableStateOf(existing?.title.orEmpty()) }
-    var mins by remember(existing?.id) {
-        mutableStateOf(
-            if (existing != null && existing.estimatedMinutes > 0) existing.estimatedMinutes.toString() else ""
-        )
-    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -2129,64 +2110,13 @@ private fun MorningStepDialog(
                     shape = btnShape,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        "DURATION (OPTIONAL)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MorningTheme.colors.textSecondary
-                    )
-                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            listOf(2, 5, 10, 15).forEach { preset ->
-                                val selected = mins == preset.toString()
-                                Surface(
-                                    onClick = { mins = if (selected) "" else preset.toString() },
-                                    shape = pillShape,
-                                    color = if (selected) stepAccent else MorningTheme.colors.surface,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        when {
-                                            selected && isPop -> OnAccentCharcoal
-                                            selected -> stepAccent
-                                            else -> MorningTheme.colors.border
-                                        }
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = "${preset}m",
-                                            style = MaterialTheme.typography.labelSmall.tabular().copy(
-                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                                            ),
-                                            color = if (selected) OnAccentCharcoal else MorningTheme.colors.textSecondary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = mins,
-                        onValueChange = { mins = it.filter(Char::isDigit).take(3) },
-                        label = { Text("Custom minutes (blank for no timer)") },
-                        singleLine = true,
-                        shape = btnShape,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     OutlinedButton(onClick = onDismiss, shape = btnShape) {
                         Text("Cancel", color = MorningTheme.colors.textSecondary)
                     }
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = { onSave(title.trim(), mins.toIntOrNull()?.coerceIn(0, 180) ?: 0) },
+                        onClick = { onSave(title.trim(), 0) },
                         enabled = title.isNotBlank(),
                         shape = btnShape,
                         border = if (isPop && title.isNotBlank()) BorderStroke(1.5.dp, OnAccentCharcoal) else null,
@@ -2349,7 +2279,7 @@ private fun IdeasListContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { toggleIdeaDone(idea) },
-                            verticalAlignment = Alignment.Top,
+                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             com.morningos.app.ui.components.ExpressiveCheckButton(
@@ -2358,8 +2288,7 @@ private fun IdeasListContent(
                                 touchSize = 28.dp,
                                 accentColor = checkAccent,
                                 interactive = true,
-                                onToggle = { toggleIdeaDone(idea) },
-                                modifier = Modifier.padding(top = 1.dp)
+                                onToggle = { toggleIdeaDone(idea) }
                             )
                             com.morningos.app.ui.components.AnimatedStrikeText(
                                 text = idea.text,

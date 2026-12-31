@@ -442,12 +442,42 @@ class MainActivity : ComponentActivity() {
                                         onWipeAllData = viewModel::wipeAllData
                                     ) }
                                     OverlayScreen.NONE -> {
-                                        // Crisp 140ms alpha crossfade with preserved SaveableState per tab!
+                                        val reducedMotion = com.morningos.app.ui.components.rememberReducedMotion()
+                                        val isPopStyle = MorningTheme.isPop
+                                        val isCyberStyle = MorningTheme.isCyber
+                                        val tabDuration = when {
+                                            reducedMotion -> 0
+                                            isCyberStyle -> 110
+                                            isPopStyle -> 200
+                                            else -> 180
+                                        }
                                         Crossfade(
                                             targetState = selectedTab,
-                                            animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
+                                            animationSpec = tween(durationMillis = tabDuration, easing = FastOutSlowInEasing),
                                             label = "tabCrossfade"
                                         ) { tab ->
+                                            val settleOffset = remember(tab) {
+                                                androidx.compose.animation.core.Animatable(
+                                                    if (reducedMotion) 0f else if (isCyberStyle) 6f else 18f
+                                                )
+                                            }
+                                            LaunchedEffect(tab) {
+                                                if (!reducedMotion) {
+                                                    settleOffset.animateTo(
+                                                        targetValue = 0f,
+                                                        animationSpec = if (isPopStyle) {
+                                                            spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+                                                        } else {
+                                                            tween(durationMillis = tabDuration, easing = FastOutSlowInEasing)
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                            Box(
+                                                modifier = Modifier.graphicsLayer {
+                                                    translationY = settleOffset.value
+                                                }
+                                            ) {
                                             tabStateHolder.SaveableStateProvider(tab.name) {
                                                 when (tab) {
                                                     MainTab.TODAY -> TodayScreen(
@@ -601,6 +631,7 @@ class MainActivity : ComponentActivity() {
                                                         }
                                                     )
                                                 }
+                                            }
                                             }
                                         }
                                     }

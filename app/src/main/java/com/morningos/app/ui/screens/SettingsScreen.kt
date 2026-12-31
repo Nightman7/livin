@@ -231,7 +231,7 @@ fun SettingsScreen(
             }
             Text("Settings", style = MaterialTheme.typography.headlineMedium, color = MorningTheme.colors.textPrimary)
             Spacer(Modifier.weight(1f))
-            StatusPill("v1.18.3", MorningTheme.colors.surface, MorningTheme.colors.textSecondary)
+            StatusPill("v1.19.0", MorningTheme.colors.surface, MorningTheme.colors.textSecondary)
             Spacer(Modifier.width(12.dp))
         }
 
