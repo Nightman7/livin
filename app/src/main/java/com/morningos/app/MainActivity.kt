@@ -670,11 +670,6 @@ class MainActivity : ComponentActivity() {
                                 )
 
                                 val allActions = listOf(
-                                    FabAction("stuck", "Stuck? Reset", Icons.Outlined.Bolt) {
-                                        MorningHaptics.tick(localView)
-                                        fabMenuExpanded = false
-                                        showAntiProc = true
-                                    },
                                     FabAction("morning", "New Morning Step", Icons.Outlined.WbSunny) {
                                         MorningHaptics.tick(localView)
                                         fabMenuExpanded = false

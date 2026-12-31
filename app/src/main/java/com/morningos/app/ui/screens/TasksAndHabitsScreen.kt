@@ -1260,42 +1260,6 @@ private fun HabitsListContent(
                 )
             }
         } else {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        onClick = onCreateHabit,
-                        shape = pillShape,
-                        color = habitAccent,
-                        border = if (isPop) BorderStroke(1.5.dp, OnAccentCharcoal) else null,
-                        modifier = Modifier.height(34.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Add,
-                                contentDescription = null,
-                                tint = OnAccentCharcoal,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "New habit",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = OnAccentCharcoal,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                }
-            }
-
             items(state.habits, key = { it.id }) { habit ->
                 val stats = state.habitStatsMap[habit.id]
                 val todayEntry = state.habitCompletions.firstOrNull {
@@ -1538,26 +1502,33 @@ private fun MorningProtocolContent(
         }
 
         item {
+            val noIgOn = state.preferences.noInstagramBeforeFirstWin
+            val morningUnlocked = doneCount > 0
+            val firstWinSubtitle = when {
+                !noIgOn -> "Off — Instagram isn't paused before your first win."
+                morningUnlocked -> "Unlocked for today — you finished $doneCount morning step${if (doneCount == 1) "" else "s"}."
+                state.firstWinCompletedToday -> "Unlocked for today — earned from a completed task or focus session."
+                else -> "Pauses Instagram until you complete a morning step, task, or focus session (skipped steps don't unlock)."
+            }
             EditorialCard(
                 containerColor = when {
-                    state.firstWinCompletedToday && isPop -> PopSoftTangerine.copy(alpha = 0.16f)
-                    state.firstWinCompletedToday -> MorningTheme.colors.oliveSoft
+                    noIgOn && state.firstWinCompletedToday && isPop -> PopSoftTangerine.copy(alpha = 0.16f)
+                    noIgOn && state.firstWinCompletedToday -> MorningTheme.colors.oliveSoft
                     else -> MorningTheme.colors.surface
                 }
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                         Text("No Instagram Before First Win", style = MaterialTheme.typography.titleMedium, color = MorningTheme.colors.textPrimary)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            if (state.firstWinCompletedToday) "Unlocked for today — you completed a real step."
-                            else "Pauses Instagram until you complete a real step (skipped steps do not unlock).",
+                            firstWinSubtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MorningTheme.colors.textSecondary
                         )
                     }
                     Switch(
-                        checked = state.preferences.noInstagramBeforeFirstWin,
+                        checked = noIgOn,
                         onCheckedChange = onToggleNoIg,
                         colors = morningSwitchColors()
                     )
@@ -1648,45 +1619,49 @@ private fun MorningProtocolContent(
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = { onMoveStep(step.id, -1) },
-                                enabled = index > 0,
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.KeyboardArrowUp,
-                                    contentDescription = "Move up",
-                                    tint = if (index > 0) MorningTheme.colors.textMuted else MorningTheme.colors.textMuted.copy(alpha = 0.25f),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = { onMoveStep(step.id, 1) },
-                                enabled = index < state.morningSteps.lastIndex,
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.KeyboardArrowDown,
-                                    contentDescription = "Move down",
-                                    tint = if (index < state.morningSteps.lastIndex) MorningTheme.colors.textMuted else MorningTheme.colors.textMuted.copy(alpha = 0.25f),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            IconButton(onClick = { onEditStep(step) }, modifier = Modifier.size(32.dp)) {
-                                Icon(
-                                    Icons.Outlined.Edit,
-                                    contentDescription = "Edit step",
-                                    tint = MorningTheme.colors.textMuted,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            IconButton(onClick = { deleteCandidate = step }, modifier = Modifier.size(32.dp)) {
-                                Icon(
-                                    Icons.Outlined.DeleteOutline,
-                                    contentDescription = "Remove step",
-                                    tint = MorningTheme.colors.textMuted,
-                                    modifier = Modifier.size(17.dp)
-                                )
+                            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = { onMoveStep(step.id, -1) },
+                                        enabled = index > 0,
+                                        modifier = Modifier.size(26.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.KeyboardArrowUp,
+                                            contentDescription = "Move up",
+                                            tint = if (index > 0) MorningTheme.colors.textMuted else MorningTheme.colors.textMuted.copy(alpha = 0.25f),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onMoveStep(step.id, 1) },
+                                        enabled = index < state.morningSteps.lastIndex,
+                                        modifier = Modifier.size(26.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.KeyboardArrowDown,
+                                            contentDescription = "Move down",
+                                            tint = if (index < state.morningSteps.lastIndex) MorningTheme.colors.textMuted else MorningTheme.colors.textMuted.copy(alpha = 0.25f),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    IconButton(onClick = { onEditStep(step) }, modifier = Modifier.size(28.dp)) {
+                                        Icon(
+                                            Icons.Outlined.Edit,
+                                            contentDescription = "Edit step",
+                                            tint = MorningTheme.colors.textMuted,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                    IconButton(onClick = { deleteCandidate = step }, modifier = Modifier.size(28.dp)) {
+                                        Icon(
+                                            Icons.Outlined.DeleteOutline,
+                                            contentDescription = "Remove step",
+                                            tint = MorningTheme.colors.textMuted,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1709,43 +1684,6 @@ private fun MorningProtocolContent(
                                     showSkipMenu = false
                                     onSkipStep(step.id)
                                 }
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Surface(
-                        onClick = onAddStep,
-                        shape = pillShape,
-                        color = stepAccent,
-                        border = if (isPop) BorderStroke(1.5.dp, OnAccentCharcoal) else null,
-                        modifier = Modifier.height(38.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Add,
-                                contentDescription = null,
-                                tint = OnAccentCharcoal,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "Add step",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = OnAccentCharcoal,
-                                maxLines = 1,
-                                softWrap = false
                             )
                         }
                     }
@@ -2293,53 +2231,18 @@ private fun IdeasListContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            val isPop = MorningTheme.isPop
             val isCyber = MorningTheme.isCyber
-            val ideaAccent = if (isPop) PopMint else MorningTheme.colors.accent
-            val btnShape = if (isCyber) CutCornerShape(6.dp) else RoundedCornerShape(14.dp)
+            val fieldShape = if (isCyber) CutCornerShape(6.dp) else RoundedCornerShape(14.dp)
 
-            Row(
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                placeholder = { Text("Search ideas or tags...") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    placeholder = { Text("Search ideas or tags...") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    shape = btnShape
-                )
-                Surface(
-                    onClick = onAddIdeaClick,
-                    shape = btnShape,
-                    color = ideaAccent,
-                    border = if (isPop) BorderStroke(1.5.dp, OnAccentCharcoal) else null,
-                    modifier = Modifier.height(52.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.Add,
-                            contentDescription = "New idea",
-                            tint = OnAccentCharcoal,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "New",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = OnAccentCharcoal,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-            }
+                shape = fieldShape
+            )
         }
 
         if (filtered.isEmpty()) {
