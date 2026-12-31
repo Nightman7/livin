@@ -401,9 +401,8 @@ fun JournalAndMoodScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         val isPop = MorningTheme.isPop
         val isCyber = MorningTheme.isCyber
-        val sidePad = if (isPop || isCyber) 16.dp else 20.dp
 
-        Column(modifier = Modifier.padding(start = sidePad, end = sidePad, top = 12.dp, bottom = 0.dp)) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -441,25 +440,9 @@ fun JournalAndMoodScreen(
                                 )
                             }
                         }
-                        val writeShape = when {
-                            isCyber -> CutCornerShape(6.dp)
-                            else -> RoundedCornerShape(999.dp)
-                        }
-                        val writeBg = when {
-                            isPop -> PopButterYellow
-                            isCyber -> MorningTheme.colors.surface
-                            else -> Color.Transparent
-                        }
-                        val writeBorder = when {
-                            isPop -> BorderStroke(1.5.dp, OnAccentCharcoal)
-                            isCyber -> BorderStroke(1.dp, MorningTheme.colors.accent.copy(alpha = 0.55f))
-                            else -> BorderStroke(1.dp, MorningTheme.colors.border.copy(alpha = 0.85f))
-                        }
-                        val writeInk = when {
-                            isPop -> OnAccentCharcoal
-                            isCyber -> MorningTheme.colors.accent
-                            else -> MorningTheme.colors.textPrimary
-                        }
+                        val writeShape = if (isCyber) CutCornerShape(6.dp) else RoundedCornerShape(999.dp)
+                        val writeBg = if (isPop) PopButterYellow else MorningTheme.colors.accent
+                        val writeBorder = if (isPop) BorderStroke(1.5.dp, OnAccentCharcoal) else null
                         Surface(
                             onClick = {
                                 MorningHaptics.tick(view)
@@ -471,18 +454,19 @@ fun JournalAndMoodScreen(
                             shape = writeShape,
                             color = writeBg,
                             border = writeBorder,
-                            modifier = Modifier.height(34.dp)
+                            modifier = Modifier.height(38.dp)
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 13.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp)
                             ) {
                                 Text(
                                     text = "+ Write",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isPop) FontWeight.Bold else FontWeight.Medium
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = if (isCyber) JetBrainsMono else MaterialTheme.typography.labelLarge.fontFamily
                                     ),
-                                    color = writeInk,
+                                    color = OnAccentCharcoal,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -500,49 +484,21 @@ fun JournalAndMoodScreen(
 
             Spacer(Modifier.height(10.dp))
 
-            // Quiet underline tab switcher (replaces bulky pill capsule)
-            val tabUnderlineColor = if (isPop) PopPeriwinkle else MorningTheme.colors.accent
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    listOf("Entries", "Mood").forEachIndexed { idx, label ->
-                        val selected = activeTab == idx
-                        Column(
-                            modifier = Modifier
-                                .clickable {
-                                    MorningHaptics.tick(view)
-                                    activeTab = idx
-                                    if (idx != 0) {
-                                        searchOpen = false
-                                        searchQuery = ""
-                                    }
-                                }
-                                .padding(top = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                    fontFamily = if (isCyber) JetBrainsMono else MaterialTheme.typography.titleSmall.fontFamily
-                                ),
-                                color = if (selected) MorningTheme.colors.textPrimary else MorningTheme.colors.textMuted,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(if (selected) 44.dp else 0.dp)
-                                    .height(2.dp)
-                                    .clip(RoundedCornerShape(1.dp))
-                                    .background(if (selected) tabUnderlineColor else Color.Transparent)
-                            )
-                        }
+            ConnectedSegmentedControl(
+                options = listOf("Entries", "Mood"),
+                selectedIndex = activeTab,
+                activeColors = if (isPop) listOf(PopButterYellow, PopMint) else null,
+                activeColor = if (isPop) PopButterYellow else MorningTheme.colors.accent,
+                activeContentColor = OnAccentCharcoal,
+                onSelect = {
+                    MorningHaptics.tick(view)
+                    activeTab = it
+                    if (it != 0) {
+                        searchOpen = false
+                        searchQuery = ""
                     }
                 }
-                HairlineDivider()
-            }
+            )
 
             AnimatedVisibility(
                 visible = activeTab == 0 && searchOpen && sortedEntries.isNotEmpty(),
