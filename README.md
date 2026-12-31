@@ -4,7 +4,7 @@ I built Livin because I wanted an app that actually helped me run my projects an
 
 Livin is meant to stay genuinely useful in the middle of that: calm enough to think in, strict enough to protect your attention when you ask it to, and completely offline-first on your phone. Built natively with Kotlin, Jetpack Compose, Material 3 Expressive, Room, and DataStore — no accounts required, no cloud lock-in, and no ads.
 
-![Livin Overview](docs/screenshots/hero-banner.png)
+![Livin Overview](docs/screenshots/hero-banner.jpg)
 
 ## Three Interfaces, One App
 
@@ -30,7 +30,7 @@ All three styles support **System**, **Light**, **Dark**, and true **AMOLED** mo
 
 | Tasks & Priority | Journal Editor | Insights & Weekly Brief | Wellbeing & Guard |
 | --- | --- | --- | --- |
-| ![Tasks and Priority](docs/screenshots/tasks-and-priority.png) | ![Journal Editor](docs/screenshots/journal-editor.png) | ![Insights Weekly](docs/screenshots/insights-weekly.png) | ![Wellbeing Guard](docs/screenshots/wellbeing-guard.png) |
+| ![Tasks and Priority](docs/screenshots/tasks-and-priority.jpg) | ![Journal Editor](docs/screenshots/journal-editor.jpg) | ![Insights Weekly](docs/screenshots/insights-weekly.jpg) | ![Wellbeing Guard](docs/screenshots/wellbeing-guard.jpg) |
 
 ## Permissions & UPI Notice (India)
 
