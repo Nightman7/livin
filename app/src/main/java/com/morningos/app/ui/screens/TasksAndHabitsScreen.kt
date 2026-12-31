@@ -2211,15 +2211,41 @@ private fun IdeasListContent(
     onMoveToJournal: (IdeaEntity) -> Unit,
     onDeleteIdea: (String) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val view = LocalView.current
+    val donePrefs = remember(context) {
+        context.getSharedPreferences("livin_idea_done_prefs", android.content.Context.MODE_PRIVATE)
+    }
+    var doneIdeaIds by remember {
+        mutableStateOf(donePrefs.getStringSet("done_idea_ids", emptySet())?.toSet().orEmpty())
+    }
+    val toggleIdeaDone: (IdeaEntity) -> Unit = { target ->
+        val next = doneIdeaIds.toMutableSet()
+        val nowDone = if (target.id in next) {
+            next.remove(target.id)
+            false
+        } else {
+            next.add(target.id)
+            true
+        }
+        if (nowDone) MorningHaptics.taskComplete(view) else MorningHaptics.uncheck(view)
+        doneIdeaIds = next
+        donePrefs.edit().putStringSet("done_idea_ids", next).apply()
+    }
+
     var search by remember { mutableStateOf("") }
     var deleteCandidate by remember { mutableStateOf<IdeaEntity?>(null) }
 
-    val filtered = remember(ideas, search) {
-        if (search.isBlank()) ideas
+    val filtered = remember(ideas, search, doneIdeaIds) {
+        val matching = if (search.isBlank()) ideas
         else ideas.filter {
             it.text.contains(search, ignoreCase = true) ||
                 it.tag.contains(search, ignoreCase = true)
         }
+        // Keep active ideas at the top and crossed-off ideas gently parked at the bottom
+        val active = matching.filter { it.id !in doneIdeaIds }
+        val done = matching.filter { it.id in doneIdeaIds }
+        active + done
     }
 
     val timeFormatter = remember {
@@ -2262,93 +2288,135 @@ private fun IdeasListContent(
                         .atZone(ZoneId.systemDefault())
                         .format(timeFormatter)
                 }
+                val isDone = idea.id in doneIdeaIds
                 val alreadyPromoted = !idea.promotedTaskId.isNullOrBlank()
                 val alreadyJournaled = !idea.movedToJournalId.isNullOrBlank()
 
                 val isPop = MorningTheme.isPop
+                val isCyber = MorningTheme.isCyber
                 val popPalette = remember {
                     listOf(
                         com.morningos.app.ui.theme.PopButterYellow,
                         com.morningos.app.ui.theme.PopMint,
                         com.morningos.app.ui.theme.PopCoralPink,
-                        com.morningos.app.ui.theme.PopPeriwinkle
+                        com.morningos.app.ui.theme.PopSoftTangerine
                     )
                 }
                 val noteBg = if (isPop) popPalette[(idea.id.hashCode().let { if (it < 0) -it else it }) % popPalette.size] else MorningTheme.colors.elevated
                 val noteMetaColor = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal.copy(alpha = 0.72f) else MorningTheme.colors.textMuted
+                val noteInk = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal else MorningTheme.colors.textPrimary
+                val checkAccent = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal else MorningTheme.colors.accent
+                val cardAlpha by animateFloatAsState(
+                    targetValue = if (isDone) 0.62f else 1f,
+                    animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
+                    label = "idea_done_alpha"
+                )
 
-                EditorialCard(
-                    containerColor = noteBg,
-                    contentPadding = 14.dp
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = tsText.uppercase(),
-                            style = MaterialTheme.typography.labelSmall.tabular(),
-                            color = noteMetaColor
+                Box(
+                    modifier = Modifier
+                        .animateItem(
+                            placementSpec = androidx.compose.animation.core.spring(
+                                dampingRatio = 0.85f,
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow
+                            )
                         )
-                        if (idea.tag.isNotBlank()) {
-                            StatusPill(
-                                text = idea.tag,
-                                backgroundColor = if (isPop) androidx.compose.ui.graphics.Color(0xFFFFFFFF).copy(alpha = 0.7f) else MorningTheme.colors.accentSoft,
-                                contentColor = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal else MorningTheme.colors.accent
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = idea.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal else MorningTheme.colors.textPrimary
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    HairlineDivider()
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        .graphicsLayer { alpha = cardAlpha }
+                ) {
+                    EditorialCard(
+                        containerColor = noteBg,
+                        contentPadding = 14.dp
                     ) {
-                        OutlinedButton(
-                            onClick = { onPromoteToTask(idea) },
-                            enabled = !alreadyPromoted,
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.heightIn(min = 40.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (alreadyPromoted) "Promoted" else "To task",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (alreadyPromoted) MorningTheme.colors.textMuted else MorningTheme.colors.textPrimary
+                                text = tsText.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = noteMetaColor
+                            )
+                            if (idea.tag.isNotBlank()) {
+                                StatusPill(
+                                    text = idea.tag,
+                                    backgroundColor = if (isPop) androidx.compose.ui.graphics.Color(0xFFFFFFFF).copy(alpha = 0.7f) else MorningTheme.colors.accentSoft,
+                                    contentColor = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal else MorningTheme.colors.accent
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { toggleIdeaDone(idea) },
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            com.morningos.app.ui.components.ExpressiveCheckButton(
+                                checked = isDone,
+                                visualSize = 20.dp,
+                                touchSize = 28.dp,
+                                accentColor = checkAccent,
+                                interactive = true,
+                                onToggle = { toggleIdeaDone(idea) },
+                                modifier = Modifier.padding(top = 1.dp)
+                            )
+                            com.morningos.app.ui.components.AnimatedStrikeText(
+                                text = idea.text,
+                                struck = isDone,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = if (isCyber) com.morningos.app.ui.theme.JetBrainsMono else MaterialTheme.typography.bodyLarge.fontFamily
+                                ),
+                                activeColor = noteInk,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                        OutlinedButton(
-                            onClick = { onMoveToJournal(idea) },
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.heightIn(min = 40.dp)
+                        Spacer(Modifier.height(12.dp))
+                        HairlineDivider()
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = if (alreadyJournaled) "Open journal" else "To journal",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MorningTheme.colors.textPrimary
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
-                        IconButton(
-                            onClick = { deleteCandidate = idea },
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.DeleteOutline,
-                                contentDescription = "Delete idea",
-                                tint = MorningTheme.colors.danger,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            val actionBtnShape = if (isCyber) CutCornerShape(6.dp) else RoundedCornerShape(10.dp)
+                            OutlinedButton(
+                                onClick = { onPromoteToTask(idea) },
+                                enabled = !alreadyPromoted,
+                                shape = actionBtnShape,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.heightIn(min = 40.dp)
+                            ) {
+                                Text(
+                                    text = if (alreadyPromoted) "Promoted" else "To task",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal else if (alreadyPromoted) MorningTheme.colors.textMuted else MorningTheme.colors.textPrimary
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { onMoveToJournal(idea) },
+                                shape = actionBtnShape,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.heightIn(min = 40.dp)
+                            ) {
+                                Text(
+                                    text = if (alreadyJournaled) "Open journal" else "To journal",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal else MorningTheme.colors.textPrimary
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            IconButton(
+                                onClick = { deleteCandidate = idea },
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.DeleteOutline,
+                                    contentDescription = "Delete idea",
+                                    tint = if (isPop) com.morningos.app.ui.theme.OnAccentCharcoal.copy(alpha = 0.78f) else MorningTheme.colors.danger,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -2364,6 +2432,11 @@ private fun IdeasListContent(
             text = { Text("This removes the idea from your workspace permanently.") },
             confirmButton = {
                 TextButton(onClick = {
+                    if (target.id in doneIdeaIds) {
+                        val cleaned = doneIdeaIds - target.id
+                        doneIdeaIds = cleaned
+                        donePrefs.edit().putStringSet("done_idea_ids", cleaned).apply()
+                    }
                     onDeleteIdea(target.id)
                     deleteCandidate = null
                 }) { Text("Delete", color = MorningTheme.colors.danger) }

@@ -372,13 +372,10 @@ fun TodayScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(if (isEditorialMode) 14.dp else com.morningos.app.ui.theme.MorningSpacing.sectionGap)
         ) {
-            // Top header — eyebrow + icons on row 1, full-width greeting & tappable tip below (never clips name)
+            // Top header — tight 3-line block with icons floated TopEnd so 38dp touch targets never inflate eyebrow gap
             item {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = com.morningos.app.ui.theme.styledEyebrow(dateFormatted),
                             style = MaterialTheme.typography.labelMedium.copy(
@@ -387,86 +384,96 @@ fun TodayScreen(
                             color = MorningTheme.colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.padding(top = 6.dp, end = 80.dp)
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = onOpenCoach, modifier = Modifier.size(38.dp)) {
-                                Icon(
-                                    MorningIcons.Sparkle,
-                                    contentDescription = "Personal AI Coach",
-                                    tint = if (isPop) com.morningos.app.ui.theme.PopButterYellow else MorningTheme.colors.accent
+                        Spacer(Modifier.height(3.dp))
+                        val greetingName = state.preferences.userName.trim()
+                        val fullGreeting = if (greetingName.isNotBlank()) "$greeting, $greetingName" else greeting
+                        val cyberFontSize = when {
+                            fullGreeting.length > 26 -> 18.5f
+                            fullGreeting.length > 20 -> 20f
+                            else -> 21.5f
+                        }
+                        Text(
+                            text = fullGreeting,
+                            style = when {
+                                MorningTheme.isPop -> MaterialTheme.typography.headlineLarge.copy(
+                                    fontFamily = MorningTheme.displayFont,
+                                    fontSize = androidx.compose.ui.unit.TextUnit(
+                                        if (fullGreeting.length > 24) 22f else 24f,
+                                        androidx.compose.ui.unit.TextUnitType.Sp
+                                    ),
+                                    lineHeight = androidx.compose.ui.unit.TextUnit(27f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                                 )
-                            }
-                            IconButton(onClick = onOpenSettings, modifier = Modifier.size(38.dp)) {
-                                Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = MorningTheme.colors.textPrimary)
-                            }
+                                isCyber -> MaterialTheme.typography.headlineLarge.copy(
+                                    fontSize = androidx.compose.ui.unit.TextUnit(cyberFontSize, androidx.compose.ui.unit.TextUnitType.Sp),
+                                    lineHeight = androidx.compose.ui.unit.TextUnit(cyberFontSize + 4.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                    letterSpacing = androidx.compose.ui.unit.TextUnit(-0.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                                )
+                                else -> MaterialTheme.typography.headlineLarge.copy(
+                                    fontFamily = MorningTheme.displayFont,
+                                    fontSize = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                    lineHeight = androidx.compose.ui.unit.TextUnit(31f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                    letterSpacing = androidx.compose.ui.unit.TextUnit(-0.28f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                                )
+                            },
+                            color = MorningTheme.colors.textPrimary,
+                            softWrap = true,
+                            maxLines = 2,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = AnalyticsEngine.dailyThought(state.todayEpochDay, thoughtOffset),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = when {
+                                    isCyber -> com.morningos.app.ui.theme.JetBrainsMono
+                                    isPop -> com.morningos.app.ui.theme.PlusJakartaSans
+                                    else -> androidx.compose.ui.text.font.FontFamily.SansSerif
+                                },
+                                fontStyle = FontStyle.Normal,
+                                fontSize = androidx.compose.ui.unit.TextUnit(if (isCyber) 12f else 14f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                lineHeight = androidx.compose.ui.unit.TextUnit(if (isCyber) 17f else 19.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                letterSpacing = androidx.compose.ui.unit.TextUnit(if (isCyber) 0.0f else 0.14f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            color = if (MorningTheme.colors.isDark) androidx.compose.ui.graphics.Color(0xFFA3A098) else MorningTheme.colors.textSecondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    MorningHaptics.tick(view)
+                                    thoughtOffset++
+                                }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 0.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onOpenCoach, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                MorningIcons.Sparkle,
+                                contentDescription = "Personal AI Coach",
+                                tint = if (isPop) com.morningos.app.ui.theme.PopButterYellow else MorningTheme.colors.accent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(onClick = onOpenSettings, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = "Settings",
+                                tint = MorningTheme.colors.textPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
-                    Spacer(Modifier.height(2.dp))
-                    val greetingName = state.preferences.userName.trim()
-                    val fullGreeting = if (greetingName.isNotBlank()) "$greeting, $greetingName" else greeting
-                    val cyberFontSize = when {
-                        fullGreeting.length > 26 -> 18.5f
-                        fullGreeting.length > 20 -> 20f
-                        else -> 21.5f
-                    }
-                    Text(
-                        text = fullGreeting,
-                        style = when {
-                            MorningTheme.isPop -> MaterialTheme.typography.headlineLarge.copy(
-                                fontFamily = MorningTheme.displayFont,
-                                fontSize = androidx.compose.ui.unit.TextUnit(
-                                    if (fullGreeting.length > 24) 22f else 24f,
-                                    androidx.compose.ui.unit.TextUnitType.Sp
-                                ),
-                                lineHeight = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp),
-                                fontWeight = FontWeight.ExtraBold,
-                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
-                            )
-                            isCyber -> MaterialTheme.typography.headlineLarge.copy(
-                                fontSize = androidx.compose.ui.unit.TextUnit(cyberFontSize, androidx.compose.ui.unit.TextUnitType.Sp),
-                                lineHeight = androidx.compose.ui.unit.TextUnit(cyberFontSize + 5f, androidx.compose.ui.unit.TextUnitType.Sp),
-                                letterSpacing = androidx.compose.ui.unit.TextUnit(-0.5f, androidx.compose.ui.unit.TextUnitType.Sp),
-                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
-                            )
-                            else -> MaterialTheme.typography.headlineLarge.copy(
-                                fontFamily = MorningTheme.displayFont,
-                                fontSize = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp),
-                                lineHeight = androidx.compose.ui.unit.TextUnit(32f, androidx.compose.ui.unit.TextUnitType.Sp),
-                                letterSpacing = androidx.compose.ui.unit.TextUnit(-0.28f, androidx.compose.ui.unit.TextUnitType.Sp),
-                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
-                            )
-                        },
-                        color = MorningTheme.colors.textPrimary,
-                        softWrap = true,
-                        maxLines = 2,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = AnalyticsEngine.dailyThought(state.todayEpochDay, thoughtOffset),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = when {
-                                isCyber -> com.morningos.app.ui.theme.JetBrainsMono
-                                isPop -> com.morningos.app.ui.theme.PlusJakartaSans
-                                else -> androidx.compose.ui.text.font.FontFamily.SansSerif
-                            },
-                            fontStyle = FontStyle.Normal,
-                            fontSize = androidx.compose.ui.unit.TextUnit(if (isCyber) 12f else 14f, androidx.compose.ui.unit.TextUnitType.Sp),
-                            lineHeight = androidx.compose.ui.unit.TextUnit(if (isCyber) 17.5f else 20f, androidx.compose.ui.unit.TextUnitType.Sp),
-                            letterSpacing = androidx.compose.ui.unit.TextUnit(if (isCyber) 0.0f else 0.14f, androidx.compose.ui.unit.TextUnitType.Sp),
-                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
-                        ),
-                        color = if (MorningTheme.colors.isDark) androidx.compose.ui.graphics.Color(0xFFA3A098) else MorningTheme.colors.textSecondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                MorningHaptics.tick(view)
-                                thoughtOffset++
-                            }
-                            .padding(vertical = 2.dp)
-                    )
                 }
             }
 
